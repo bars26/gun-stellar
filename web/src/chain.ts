@@ -147,17 +147,23 @@ export function decodeCircle(raw: any): Circle {
 
 // ------------------------------------------------------------- the kit
 
-export const kit = new SmartAccountKit({
-  rpcUrl: CONFIG.rpcUrl,
-  networkPassphrase: CONFIG.networkPassphrase,
-  accountWasmHash: CONFIG.accountWasmHash,
-  webauthnVerifierAddress: CONFIG.webauthnVerifier,
-  relayerUrl: CONFIG.relayerUrl,
-  storage: new IndexedDBStorage(),
-});
+let _kit: SmartAccountKit | null = null;
+
+/** The passkey smart-account kit, created on first use (browser only). */
+export function getKit(): SmartAccountKit {
+  _kit ??= new SmartAccountKit({
+    rpcUrl: CONFIG.rpcUrl,
+    networkPassphrase: CONFIG.networkPassphrase,
+    accountWasmHash: CONFIG.accountWasmHash,
+    webauthnVerifierAddress: CONFIG.webauthnVerifier,
+    relayerUrl: CONFIG.relayerUrl,
+    storage: new IndexedDBStorage(),
+  });
+  return _kit;
+}
 
 export function myAddress(): string | null {
-  return kit.contractId ?? null;
+  return getKit().contractId ?? null;
 }
 
 // ------------------------------------------------------- reads & writes
@@ -205,7 +211,7 @@ async function write(method: string, args: xdr.ScVal[]): Promise<TxResult> {
   } catch (e) {
     return { ok: false, error: contractError(e) };
   }
-  const r: any = await kit.signAndSubmit(tx as any);
+  const r: any = await getKit().signAndSubmit(tx as any);
   if (r.success) return { ok: true, hash: r.hash };
   return { ok: false, hash: r.hash, error: contractError(r.error?.message ?? r.error) };
 }

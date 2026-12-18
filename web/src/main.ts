@@ -12,7 +12,7 @@ import {
   fmtUsdc,
   gun,
   isAddress,
-  kit,
+  getKit,
   myAddress,
   parseUsdc,
   short,
@@ -117,7 +117,7 @@ function wireTop() {
     route();
   });
   $("#signout")?.addEventListener("click", async () => {
-    await kit.disconnect();
+    await getKit().disconnect();
     me = null;
     location.hash = "#/";
     route();
@@ -159,7 +159,7 @@ function viewLanding() {
     btn.innerHTML = `<span class="spin"></span> ${esc(t("signingIn"))}`;
     try {
       const name = `Gün ${new Date().toISOString().slice(0, 10)}`;
-      const r = await kit.createWallet(CONFIG.appName, name, { autoSubmit: true });
+      const r = await getKit().createWallet(CONFIG.appName, name, { autoSubmit: true });
       me = r.contractId;
       afterLogin();
     } catch (e) {
@@ -170,7 +170,7 @@ function viewLanding() {
   });
   $("#connect").addEventListener("click", async () => {
     try {
-      const r = await kit.connectWallet({ prompt: true });
+      const r = await getKit().connectWallet({ prompt: true });
       if (r) {
         me = r.contractId;
         afterLogin();
@@ -608,7 +608,7 @@ window.addEventListener("hashchange", route);
 
 (async () => {
   try {
-    const r = await kit.connectWallet();
+    const r = await getKit().connectWallet();
     if (r) me = r.contractId;
   } catch {
     /* no stored session */

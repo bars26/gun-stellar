@@ -305,7 +305,11 @@ impl Gun {
         for m in c.members.iter() {
             add_index(&env, &m.addr, id);
         }
-        Created { id, organizer: organizer.clone() }.publish(&env);
+        Created {
+            id,
+            organizer: organizer.clone(),
+        }
+        .publish(&env);
         join_member(&env, &mut c, &organizer)?;
         save(&env, &c);
         Ok(id)
@@ -339,8 +343,12 @@ impl Gun {
             return Err(Error::AlreadyPaid);
         }
         let amount = c.cfg.contribution;
-        token_client(&env).transfer(&member, &env.current_contract_address(), &amount);
-        let mark = if env.ledger().timestamp() <= c.due_at { ON_TIME } else { LATE };
+        token_client(&env).transfer(&member, env.current_contract_address(), &amount);
+        let mark = if env.ledger().timestamp() <= c.due_at {
+            ON_TIME
+        } else {
+            LATE
+        };
         let mut m = c.members.get_unchecked(i);
         m.paid_in += amount;
         if mark == LATE {
@@ -348,7 +356,13 @@ impl Gun {
         }
         c.members.set(i, m);
         c.marks.set(i, mark);
-        Paid { id, member, round: c.round, mark }.publish(&env);
+        Paid {
+            id,
+            member,
+            round: c.round,
+            mark,
+        }
+        .publish(&env);
         save(&env, &c);
         Ok(())
     }
@@ -400,7 +414,11 @@ impl Gun {
             wind_down(&env, &mut c);
             c.status = Status::Broken;
             c.ended_at = now;
-            Ended { id, status: Status::Broken }.publish(&env);
+            Ended {
+                id,
+                status: Status::Broken,
+            }
+            .publish(&env);
             save(&env, &c);
             return Ok(());
         }
@@ -416,7 +434,14 @@ impl Gun {
             closed_at: now,
             marks: c.marks.clone(),
         });
-        PotPaid { id, round: r, recipient, pot, marks: c.marks.clone() }.publish(&env);
+        PotPaid {
+            id,
+            round: r,
+            recipient,
+            pot,
+            marks: c.marks.clone(),
+        }
+        .publish(&env);
         for i in 0..n {
             c.marks.set(i, UNPAID);
         }
@@ -434,7 +459,11 @@ impl Gun {
             }
             c.status = Status::Completed;
             c.ended_at = now;
-            Ended { id, status: Status::Completed }.publish(&env);
+            Ended {
+                id,
+                status: Status::Completed,
+            }
+            .publish(&env);
         } else {
             c.due_at = c.due_at.max(now) + c.cfg.period;
         }
@@ -465,7 +494,11 @@ impl Gun {
         }
         c.status = Status::Cancelled;
         c.ended_at = now;
-        Ended { id, status: Status::Cancelled }.publish(&env);
+        Ended {
+            id,
+            status: Status::Cancelled,
+        }
+        .publish(&env);
         save(&env, &c);
         Ok(())
     }
@@ -503,10 +536,10 @@ impl Gun {
 // ----------------------------------------------------------------- helpers
 
 fn validate(cfg: &Config, organizer: &Address) -> Result<(), Error> {
-    if cfg.name.len() == 0 || cfg.name.len() > MAX_NAME_LEN {
+    if cfg.name.is_empty() || cfg.name.len() > MAX_NAME_LEN {
         return Err(Error::BadName);
     }
-    if cfg.local_name.len() == 0 || cfg.local_name.len() > MAX_LOCAL_NAME_LEN {
+    if cfg.local_name.is_empty() || cfg.local_name.len() > MAX_LOCAL_NAME_LEN {
         return Err(Error::BadLocalName);
     }
     if cfg.contribution < 1 || cfg.contribution > MAX_CONTRIBUTION {
@@ -572,12 +605,17 @@ fn join_member(env: &Env, c: &mut Circle, member: &Address) -> Result<(), Error>
     }
     let due = collateral_for(c, i);
     if due > 0 {
-        token_client(env).transfer(member, &env.current_contract_address(), &due);
+        token_client(env).transfer(member, env.current_contract_address(), &due);
     }
     m.joined = true;
     m.collateral = due;
     c.members.set(i, m);
-    Joined { id: c.id, member: member.clone(), collateral: due }.publish(env);
+    Joined {
+        id: c.id,
+        member: member.clone(),
+        collateral: due,
+    }
+    .publish(env);
     if c.members.iter().all(|m| m.joined) {
         start(env, c);
     }
@@ -623,7 +661,12 @@ fn start(env: &Env, c: &mut Circle) {
     c.status = Status::Active;
     c.started_at = now;
     c.due_at = now + c.cfg.period;
-    Started { id: c.id, turns: c.turns.clone(), due_at: c.due_at }.publish(env);
+    Started {
+        id: c.id,
+        turns: c.turns.clone(),
+        due_at: c.due_at,
+    }
+    .publish(env);
 }
 
 /// A member missed a payment with no collateral left. Wind the circle down

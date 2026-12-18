@@ -9,7 +9,7 @@ use soroban_sdk::{
 };
 
 const C: i128 = 10_0000000; // 10 USDC (7 decimals)
-const START_BAL: i128 = 1_000_0000000;
+const START_BAL: i128 = 10_000_000_000; // 1,000 USDC
 
 struct T {
     env: Env,
@@ -60,7 +60,8 @@ impl T {
     }
 
     fn create(&self, n: usize, order: Order, collateral: Collateral) -> u32 {
-        self.gun.create(&self.users[0], &self.cfg(n, order, collateral))
+        self.gun
+            .create(&self.users[0], &self.cfg(n, order, collateral))
     }
 
     fn join_all(&self, id: u32, n: usize) {
@@ -149,7 +150,10 @@ fn create_validates_config() {
 
     let mut c = ok.clone();
     c.members.set(0, t.users[5].clone());
-    assert_eq!(t.gun.try_create(org, &c), Err(Ok(Error::OrganizerNotMember)));
+    assert_eq!(
+        t.gun.try_create(org, &c),
+        Err(Ok(Error::OrganizerNotMember))
+    );
 
     // 12 members is allowed.
     let c = t.cfg(12, Order::Draw, Collateral::Flat(0));
@@ -178,10 +182,16 @@ fn join_rules() {
     let id = t.create(4, Order::Set, Collateral::Flat(1));
     let outsider = &t.users[4];
     assert_eq!(t.gun.try_join(&id, outsider), Err(Ok(Error::NotMember)));
-    assert_eq!(t.gun.try_join(&id, &t.users[0]), Err(Ok(Error::AlreadyJoined)));
+    assert_eq!(
+        t.gun.try_join(&id, &t.users[0]),
+        Err(Ok(Error::AlreadyJoined))
+    );
     assert_eq!(t.gun.try_join(&99, &t.users[1]), Err(Ok(Error::NotFound)));
     t.gun.join(&id, &t.users[1]);
-    assert_eq!(t.gun.try_join(&id, &t.users[1]), Err(Ok(Error::AlreadyJoined)));
+    assert_eq!(
+        t.gun.try_join(&id, &t.users[1]),
+        Err(Ok(Error::AlreadyJoined))
+    );
     t.advance(86_401);
     assert_eq!(t.gun.try_join(&id, &t.users[2]), Err(Ok(Error::JoinClosed)));
 }
@@ -373,7 +383,7 @@ fn partial_collateral_breaks_after_cover() {
     t.join_all(id, 5);
     t.pay_all(id, 5);
     t.gun.settle(&id); // user0 gets 50
-    // user0 misses round 2 (covered) and round 3 (breaks).
+                       // user0 misses round 2 (covered) and round 3 (breaks).
     for r in 0..2 {
         for u in t.users.iter().skip(1) {
             t.gun.pay(&id, u);
@@ -404,7 +414,7 @@ fn breaking_on_own_turn_conserves_money() {
     // Make user3 hold less than needed: they pay round 1, then miss.
     t.pay_all(id, 4);
     t.gun.settle(&id); // pot to user0
-    // Rounds 2 and 3: user3 misses twice -> covered twice (2C) -> collateral 0.
+                       // Rounds 2 and 3: user3 misses twice -> covered twice (2C) -> collateral 0.
     for _ in 0..2 {
         for u in t.users.iter().take(3) {
             t.gun.pay(&id, u);
@@ -443,7 +453,10 @@ fn cancel_rules_and_refunds() {
     assert_eq!(t.bal(0), START_BAL);
     assert_eq!(t.bal(1), START_BAL);
     assert_eq!(t.held(), 0);
-    assert_eq!(t.gun.try_join(&id, &t.users[2]), Err(Ok(Error::WrongStatus)));
+    assert_eq!(
+        t.gun.try_join(&id, &t.users[2]),
+        Err(Ok(Error::WrongStatus))
+    );
     assert_eq!(t.gun.try_cancel(&id), Err(Ok(Error::WrongStatus)));
 }
 
@@ -503,13 +516,7 @@ fn many_circles_share_one_contract_without_mixing_money() {
     t.pay_all(a, 3);
     let ca = t.gun.circle(&a);
     let cb = t.gun.circle(&b);
-    assert_eq!(t.held(), t.owed(&ca) + {
-        let mut s = 0;
-        for i in 0..cb.members.len() {
-            s += cb.members.get_unchecked(i).collateral;
-        }
-        s
-    } + 0 * cb.round as i128);
+    assert_eq!(t.held(), t.owed(&ca) + t.owed(&cb));
     assert_eq!(t.gun.circles_of(&t.users[0]), vec![&t.env, a, b]);
     assert_eq!(t.gun.circles_of(&t.users[5]), vec![&t.env, b]);
 }

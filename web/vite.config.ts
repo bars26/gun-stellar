@@ -6,6 +6,7 @@ export default defineConfig({
   optimizeDeps: { include: ["buffer", "@stellar/stellar-sdk", "@stellar/stellar-sdk/rpc"] },
   build: {
     target: "es2022",
+    chunkSizeWarningLimit: 1200,
     commonjsOptions: { include: [/node_modules/], transformMixedEsModules: true },
   },
 });
