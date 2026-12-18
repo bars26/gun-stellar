@@ -71,7 +71,25 @@ scripts/live-run.sh one full circle on testnet with the Stellar CLI
 
 ## Live run on testnet
 
-LIVE_RUN_PLACEHOLDER
+One complete circle, run with `scripts/live-run.sh` on 2026-12-18 with real testnet USDC: three members, set order, **tiered** collateral, 1 USDC per round, 60-second rounds. The organizer takes the first pot and then stops paying; Ayşe pays one round late. Tiered collateral covers both of the organizer's missed payments, every recipient gets the full 3 USDC pot, and every member ends exactly even (paid 3, received 3, collateral returned). Round marks: round 1 ✅✅✅, round 2 🛡️⏰✅, round 3 🛡️✅✅.
+
+| Step | Transaction |
+|---|---|
+| Organizer creates the circle and locks 2 USDC (tiered, turn 1) | [`c8b9e9406899…`](https://stellar.expert/explorer/testnet/tx/c8b9e94068998f145da5e4c7311ba6030bcfa7afcf1103e70cf2e6fa3de2fd7b) |
+| Ayşe joins, locks 1 USDC (turn 2) | [`c693395557ee…`](https://stellar.expert/explorer/testnet/tx/c693395557ee73e62fa68446434ecde6dc9d441160bd4642c218809947450f68) |
+| Mehmet joins, locks 0 USDC (turn 3); circle starts | [`ed9fb813ecfe…`](https://stellar.expert/explorer/testnet/tx/ed9fb813ecfe42b11295a90f4edaab7aaeb7d49df53108d32652b1e4f48f13c9) |
+| Round 1: deployer pays 1 USDC | [`cfea6d288524…`](https://stellar.expert/explorer/testnet/tx/cfea6d288524b2e20289e1f0ff03d15b3121bcfa4bca886cd971815e2d079883) |
+| Round 1: ayse pays 1 USDC | [`f8e296eb6ede…`](https://stellar.expert/explorer/testnet/tx/f8e296eb6edef706bca45e7380cd27eb69bfc64f2caa4d222d2085c3873d0ac6) |
+| Round 1: mehmet pays 1 USDC | [`fe2f7df993e4…`](https://stellar.expert/explorer/testnet/tx/fe2f7df993e47e1df535952c6c832114e99a279af9158c909615c7d99ad975d2) |
+| Round 1 settled: 3 USDC pot to the organizer | [`ad2d4f04ce6d…`](https://stellar.expert/explorer/testnet/tx/ad2d4f04ce6d1bf334c5b1e98311f225edf070813a90dce84825fc0584ffd2cd) |
+| Round 2: Mehmet pays on time | [`c26fddf6112f…`](https://stellar.expert/explorer/testnet/tx/c26fddf6112fbb108657e0be675ca503db599f748c2ae4c05801d941aedd2120) |
+| Round 2: Ayşe pays late | [`3ce0c3ac9238…`](https://stellar.expert/explorer/testnet/tx/3ce0c3ac92381f6237e6ea2959273cb25a2bdc0da097f4eb2fb87c28b575c4f7) |
+| Round 2 settled: organizer's missed payment covered from collateral, 3 USDC pot to Ayşe | [`17219503c7f9…`](https://stellar.expert/explorer/testnet/tx/17219503c7f91e05331f6e4f33c22c23d55ed3fc5d6822501181141496332a20) |
+| Round 3: ayse pays 1 USDC | [`f31ce752b34a…`](https://stellar.expert/explorer/testnet/tx/f31ce752b34a209f6282159a43221199efb4386356af7fb851ecfa6552cfd618) |
+| Round 3: mehmet pays 1 USDC | [`2358d6add002…`](https://stellar.expert/explorer/testnet/tx/2358d6add002ef4105d2aa1a9f5af2e56b5afabef5f6f2b5f9b6ef0d939238fa) |
+| Round 3 settled: covered again, 3 USDC pot to Mehmet; circle completed, collateral refunded | [`6ad289e9fdf5…`](https://stellar.expert/explorer/testnet/tx/6ad289e9fdf566949fdf34c90b06f237ba038a5484e60ce96fa095326ab8ef2d) |
+
+Full log with the final on-chain state of circle 2: [docs/live-run.md](docs/live-run.md).
 
 ## How to run
 
