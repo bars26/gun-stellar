@@ -7,7 +7,7 @@ export const CONFIG = {
   rpcUrl: env.VITE_RPC_URL ?? "https://soroban-testnet.stellar.org",
   networkPassphrase: env.VITE_NETWORK_PASSPHRASE ?? Networks.TESTNET,
   /** The Gün contract. */
-  gunContract: env.VITE_GUN_CONTRACT ?? "",
+  gunContract: env.VITE_GUN_CONTRACT ?? "CDDNR3WXSQV2N34GEQGW5ZDCNVPI3YY2OX2WWBLG4DJJK7ZZT2XOFIDW",
   /** Circle's testnet USDC, as a Stellar Asset Contract. */
   usdcContract: env.VITE_USDC_CONTRACT ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   usdcDecimals: 7,
