@@ -12,7 +12,7 @@ import { check } from "./_policy.js";
 
 const RPC_URL = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
 const POLICY = {
-  gunContract: process.env.GUN_CONTRACT ?? "CDDNR3WXSQV2N34GEQGW5ZDCNVPI3YY2OX2WWBLG4DJJK7ZZT2XOFIDW",
+  gunContract: process.env.GUN_CONTRACT ?? "CCLWBMDM4CZYR2ZOUZTJEAJICUGGUZGPDZVKFGFMWSG7PDBBVKH6XA6B",
   usdcContract: process.env.USDC_CONTRACT ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
   accountWasmHash: process.env.ACCOUNT_WASM_HASH ?? "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
 };

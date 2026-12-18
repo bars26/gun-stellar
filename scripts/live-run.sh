@@ -37,7 +37,8 @@ invoke() {
   }
   local hash
   hash=$(printf '%s\n' "$out" | sed -n 's/.*Signing transaction: \([0-9a-f]\{64\}\).*/\1/p' | tail -1)
-  log "| $label | [\`${hash:0:12}…\`]($EXPLORER/$hash) |"
+  # Log to the file and stderr only: stdout carries the call's result.
+  printf '| %s | [`%s…`](%s/%s) |\n' "$label" "${hash:0:12}" "$EXPLORER" "$hash" | tee -a "$OUT" >&2
   printf '%s\n' "$out" | tail -1
 }
 
