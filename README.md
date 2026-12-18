@@ -11,7 +11,7 @@ The hard part has never been the maths. It is trust: someone takes the pot early
 - **Collateral covers misses.** If someone misses a payment, their own collateral pays it, so the recipient still gets the full pot. The miss is marked publicly. With tiered collateral every member is guaranteed the full pot, even if someone takes the first pot and disappears.
 - **Phone-first, Turkish and English,** with the members drawn around a ring and the current recipient highlighted.
 
-> Testnet only. Live app: **[gun-stellar-bars26.vercel.app](https://gun-stellar-bars26.vercel.app)** · Contract: [`CCLWBMDM…XA6B`](https://stellar.expert/explorer/testnet/contract/CCLWBMDM4CZYR2ZOUZTJEAJICUGGUZGPDZVKFGFMWSG7PDBBVKH6XA6B)
+> Testnet only. Live app: **[gun-stellar-bars26.vercel.app](https://gun-stellar-bars26.vercel.app)** · [Demo video (2 min)](https://youtu.be/XX0Mm4PjNBE) · Contract: [`CCLWBMDM…XA6B`](https://stellar.expert/explorer/testnet/contract/CCLWBMDM4CZYR2ZOUZTJEAJICUGGUZGPDZVKFGFMWSG7PDBBVKH6XA6B)
 
 ## Who it is for
 
