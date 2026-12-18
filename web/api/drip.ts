@@ -26,7 +26,7 @@ function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 }
 
-export default async function handler(req: Request): Promise<Response> {
+async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") return json(405, { error: "POST only" });
   const secret = process.env.DRIP_SECRET;
   if (!secret) return json(503, { error: "drip not configured" });
@@ -80,3 +80,8 @@ export default async function handler(req: Request): Promise<Response> {
   if (sent.status === "ERROR") return json(502, { error: "send failed" });
   return json(200, { hash: sent.hash });
 }
+
+// Vercel Node.js runtime: Web-standard handlers per HTTP method.
+export const GET = handler;
+export const POST = handler;
+export const OPTIONS = handler;

@@ -42,7 +42,7 @@ function json(req: Request, status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...cors(req) } });
 }
 
-export default async function handler(req: Request): Promise<Response> {
+async function handler(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return json(req, 405, { success: false, error: "POST only" });
   const secret = process.env.SPONSOR_SECRET;
@@ -91,3 +91,8 @@ export default async function handler(req: Request): Promise<Response> {
   }
   return json(req, 200, { success: true, data: { hash: sent.hash, status: sent.status, kind: verdict.kind } });
 }
+
+// Vercel Node.js runtime: Web-standard handlers per HTTP method.
+export const GET = handler;
+export const POST = handler;
+export const OPTIONS = handler;

@@ -24,7 +24,8 @@ function apiInDev(env: Record<string, string>): Plugin {
             headers,
             body: req.method === "GET" || req.method === "HEAD" ? undefined : Buffer.concat(chunks),
           });
-          const response: Response = await mod.default(request);
+          const fn = mod[req.method ?? "GET"] ?? mod.POST;
+          const response: Response = await fn(request);
           res.statusCode = response.status;
           response.headers.forEach((v, k) => res.setHeader(k, v));
           res.end(Buffer.from(await response.arrayBuffer()));
