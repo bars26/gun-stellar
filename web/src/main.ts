@@ -160,6 +160,9 @@ function viewLanding() {
     try {
       const name = `Gün ${new Date().toISOString().slice(0, 10)}`;
       const r = await getKit().createWallet(CONFIG.appName, name, { autoSubmit: true });
+      if (r.submitResult && !r.submitResult.success) {
+        throw new Error(r.submitResult.error?.message ?? "wallet deployment failed");
+      }
       me = r.contractId;
       afterLogin();
     } catch (e) {

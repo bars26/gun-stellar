@@ -16,8 +16,8 @@ export const CONFIG = {
     env.VITE_ACCOUNT_WASM_HASH ?? "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
   webauthnVerifier:
     env.VITE_WEBAUTHN_VERIFIER_ADDRESS ?? "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
-  /** Fee sponsoring: OpenZeppelin Relayer Channels via SDF's testnet proxy. */
-  relayerUrl: env.VITE_RELAYER_URL ?? "https://smart-account-relayer-proxy.sdf-ecosystem.workers.dev",
+  /** Fee sponsoring: our own sponsor function (web/api/relay.ts). */
+  relayerUrl: env.VITE_RELAYER_URL ?? `${globalThis.location?.origin ?? ""}/api/relay`,
   /** Our test-USDC drip (serverless function), so new members can try a circle. */
   dripUrl: env.VITE_DRIP_URL ?? "/api/drip",
   explorer: env.VITE_EXPLORER ?? "https://stellar.expert/explorer/testnet",
