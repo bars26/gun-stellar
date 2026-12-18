@@ -91,6 +91,16 @@ One complete circle, run with `scripts/live-run.sh` on 2026-12-18 with real test
 
 Full log with the final on-chain state of circle 2: [docs/live-run.md](docs/live-run.md).
 
+### From the app, with a passkey
+
+The same flow from the web app on 2026-12-18, signed with Touch ID by a real passkey wallet ([`CA4RKOAY…FK4M`](https://stellar.expert/explorer/testnet/contract/CA4RKOAYHCXYIC76UGUWRAITS2RE7VK2HNZQUVULWZRUI27RQ42CFK4M)), every fee paid by the Gün sponsor (`GAQ5VMLB…W6XK`); the member never held XLM. Circle 3, tiered collateral, the passkey member has turn 2.
+
+| Step | Transaction |
+|---|---|
+| "Create my account": passkey smart wallet deployed through the sponsor | [`5f907aac3821…`](https://stellar.expert/explorer/testnet/tx/5f907aac3821bdb8250dbdace7122fd7aa0f386e52b78671a996bb2041a9956b) |
+| Passkey member joins, locks 1 USDC; last member, so the circle starts | [`a5d882aa677a…`](https://stellar.expert/explorer/testnet/tx/a5d882aa677a22f11649982f8fa99930b3e888524d37baf5b4c90f4303db2699) |
+| Passkey member pays round 1 (1 USDC, marked on time) | [`23c400e7124b…`](https://stellar.expert/explorer/testnet/tx/23c400e7124b137f8ec85d9482de460c69a9648f7e89ade696ff88b70dc24f72) |
+
 ## How to run
 
 Requirements: Rust (stable) with the `wasm32v1-none` target, the [Stellar CLI](https://developers.stellar.org/docs/tools/cli/install-cli) (v30+), Node 22+.
