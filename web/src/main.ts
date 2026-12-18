@@ -217,6 +217,12 @@ async function viewHome() {
         <code class="addr">${esc(addr)}</code></div></div>
       <div class="me-row bal"><div><div class="muted">${esc(t("balance"))}</div><div class="num" id="bal">…</div></div>
         <button class="btn ghost small" id="drip">${esc(t("getTestUsdc"))}</button></div>
+      <div class="notice" id="dripEmpty" role="status" hidden>
+        <b>${esc(t("dripEmptyTitle"))}</b>
+        <p>${esc(t("dripEmpty"))}</p>
+        <button class="btn ghost small" id="copyForFaucet">${esc(t("copyAddress"))}</button>
+        <a class="btn primary small" href="${CONFIG.faucetUrl}" target="_blank" rel="noopener">${esc(t("openFaucet"))}</a>
+      </div>
       <button class="btn ghost small" id="copy">${esc(t("copyAddress"))}</button>
       <p class="hint">${esc(t("shareAddressHint"))}</p>
     </section>
@@ -225,10 +231,12 @@ async function viewHome() {
     <div id="list" class="list"><p class="muted">${esc(t("loading"))}</p></div>
   </main>${footer()}`);
   wireTop();
-  $("#copy").addEventListener("click", async () => {
+  const copyAddr = async () => {
     await navigator.clipboard.writeText(addr);
     toast(t("copied"));
-  });
+  };
+  $("#copy").addEventListener("click", copyAddr);
+  $("#copyForFaucet").addEventListener("click", copyAddr);
   $("#drip").addEventListener("click", async (ev) => {
     const btn = ev.currentTarget as HTMLButtonElement;
     btn.disabled = true;
@@ -239,10 +247,14 @@ async function viewHome() {
         body: JSON.stringify({ to: addr }),
       });
       const j = await r.json().catch(() => ({}));
+      $("#dripEmpty").hidden = j.code !== "empty";
       if (r.ok) {
         toast(t("dripDone"), "ok", txLink(j.hash));
         setTimeout(refreshBal, 6000);
-      } else toast(`${t("txFail")}: ${j.error ?? r.status}`, "err");
+      } else if (j.code === "has-enough") toast(t("dripHasEnough"));
+      else if (j.code !== "empty") toast(`${t("txFail")}: ${j.error ?? r.status}`, "err");
+    } catch (e) {
+      toast(`${t("txFail")}: ${String((e as Error)?.message ?? e)}`, "err");
     } finally {
       btn.disabled = false;
     }

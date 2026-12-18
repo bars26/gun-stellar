@@ -20,6 +20,8 @@ export const CONFIG = {
   relayerUrl: env.VITE_RELAYER_URL ?? `${globalThis.location?.origin ?? ""}/api/relay`,
   /** Our test-USDC drip (serverless function), so new members can try a circle. */
   dripUrl: env.VITE_DRIP_URL ?? "/api/drip",
+  /** Where to send people when our own drip is empty. */
+  faucetUrl: "https://faucet.circle.com",
   explorer: env.VITE_EXPLORER ?? "https://stellar.expert/explorer/testnet",
   appName: "Gün",
 };

@@ -15,10 +15,11 @@ import {
   rpc,
   scValToNative,
 } from "@stellar/stellar-sdk";
+import { DEFAULT_DRIP, isInsufficientBalance, refusal } from "./_drip.js";
 
 const RPC_URL = process.env.RPC_URL ?? "https://soroban-testnet.stellar.org";
 const USDC = process.env.USDC_CONTRACT ?? "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
-const AMOUNT = BigInt(process.env.DRIP_AMOUNT ?? "100000000"); // 10 USDC
+const AMOUNT = process.env.DRIP_AMOUNT ? BigInt(process.env.DRIP_AMOUNT) : DEFAULT_DRIP;
 
 export const config = { runtime: "nodejs" };
 
@@ -45,15 +46,18 @@ async function handler(req: Request): Promise<Response> {
   const usdc = new Contract(USDC);
   const source = await server.getAccount(kp.publicKey());
 
-  const balTx = new TransactionBuilder(source, { fee: "100", networkPassphrase: Networks.TESTNET })
-    .addOperation(usdc.call("balance", new Address(to).toScVal()))
-    .setTimeout(30)
-    .build();
-  const balSim = await server.simulateTransaction(balTx);
-  if (rpc.Api.isSimulationSuccess(balSim) && balSim.result) {
-    const bal = BigInt(scValToNative(balSim.result.retval));
-    if (bal >= AMOUNT) return json(429, { error: "this address already has test USDC" });
-  }
+  const balanceOf = async (addr: string): Promise<bigint> => {
+    const tx = new TransactionBuilder(source, { fee: "100", networkPassphrase: Networks.TESTNET })
+      .addOperation(usdc.call("balance", new Address(addr).toScVal()))
+      .setTimeout(30)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    // A classic account without a USDC trustline makes the call fail: no balance.
+    return rpc.Api.isSimulationSuccess(sim) && sim.result ? BigInt(scValToNative(sim.result.retval)) : 0n;
+  };
+  const no = refusal(await balanceOf(to), await balanceOf(kp.publicKey()), AMOUNT);
+  if (no === "has-enough") return json(429, { code: no, error: "this address already has test USDC" });
+  if (no === "empty") return json(503, { code: no, error: "the drip is out of test USDC" });
 
   const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), {
     fee: "1000000",
@@ -73,6 +77,10 @@ async function handler(req: Request): Promise<Response> {
   try {
     prepared = await server.prepareTransaction(tx);
   } catch (e) {
+    // Two requests can race for the last of the balance.
+    if (isInsufficientBalance(String((e as Error).message ?? e))) {
+      return json(503, { code: "empty", error: "the drip is out of test USDC" });
+    }
     return json(502, { error: `simulation failed: ${String((e as Error).message ?? e).slice(0, 200)}` });
   }
   prepared.sign(kp);
