@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Address, Contract, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { check } from "../api/_policy";
@@ -34,5 +35,19 @@ describe("fee sponsor policy", () => {
   it("refuses wasm uploads", () => {
     const hf = xdr.HostFunction.hostFunctionTypeUploadContractWasm(new Uint8Array([0, 97, 115, 109]));
     expect(check(hf.toXDR("base64"), P).ok).toBe(false);
+  });
+});
+
+describe("passkey wallet deployment", () => {
+  // The exact createContractV2 host function Smart Account Kit 0.11 builds
+  // for "Create my account" (captured with scripts/check-sponsor-deploy.mjs).
+  const deployFunc = readFileSync(new URL("./fixtures/deploy-wallet-func.b64", import.meta.url), "utf8").trim();
+
+  it("sponsors the approved smart-account build", () => {
+    expect(check(deployFunc, P)).toEqual({ ok: true, kind: "deploy-wallet" });
+  });
+  it("refuses any other build", () => {
+    const v = check(deployFunc, { ...P, accountWasmHash: "00".repeat(32) });
+    expect(v.ok).toBe(false);
   });
 });
