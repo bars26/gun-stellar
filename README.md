@@ -101,13 +101,15 @@ Full log with the final on-chain state of circle 1: [docs/live-run.md](docs/live
 
 ### From the app, with a passkey
 
-The same flow from the web app on 2026-12-18, signed with Touch ID by a real passkey wallet ([`CA4RKOAY…FK4M`](https://stellar.expert/explorer/testnet/contract/CA4RKOAYHCXYIC76UGUWRAITS2RE7VK2HNZQUVULWZRUI27RQ42CFK4M)), every fee paid by the Gün sponsor (`GAQ5VMLB…W6XK`); the member never held XLM. Circle 3 on the first version of the contract, tiered collateral, the passkey member has turn 2.
+The same flow from the live site on 2026-12-25, with a real passkey wallet ([`CARBVA2S…FIKV`](https://stellar.expert/explorer/testnet/contract/CARBVA2SQDRNUBPHLA4PXFARANEQFAIJ4SW36HFWOB5E2ZNE6OF6FIKV)) and Touch ID. The Gün sponsor (`GAQ5VMLB…W6XK`) paid every fee; the member never held XLM. [Circle 2](https://gun-stellar-bars26.vercel.app/#/c/2), tiered collateral, the passkey member has turn 2.
 
 | Step | Transaction |
 |---|---|
-| "Create my account": passkey smart wallet deployed through the sponsor | [`5f907aac3821…`](https://stellar.expert/explorer/testnet/tx/5f907aac3821bdb8250dbdace7122fd7aa0f386e52b78671a996bb2041a9956b) |
-| Passkey member joins, locks 1 USDC; last member, so the circle starts | [`a5d882aa677a…`](https://stellar.expert/explorer/testnet/tx/a5d882aa677a22f11649982f8fa99930b3e888524d37baf5b4c90f4303db2699) |
-| Passkey member pays round 1 (1 USDC, marked on time) | [`23c400e7124b…`](https://stellar.expert/explorer/testnet/tx/23c400e7124b137f8ec85d9482de460c69a9648f7e89ade696ff88b70dc24f72) |
+| "Create my account": passkey smart wallet deployed through the sponsor | [`d877475fb992…`](https://stellar.expert/explorer/testnet/tx/d877475fb99275dd88b4164149e96e76b4fc49a0dfae990058222223635a5202) |
+| Passkey member joins, locks 1 USDC; last member, so the circle starts | [`ea8d9ad4c336…`](https://stellar.expert/explorer/testnet/tx/ea8d9ad4c336c6a3aa1ed8944f09ea13680dd1164c70455c448293dc47a3c019) |
+| Passkey member pays round 1 (1 USDC, marked on time) | [`583c95dea216…`](https://stellar.expert/explorer/testnet/tx/583c95dea216cf32fbb97b96ead2bb5c8c43167da9238bb90d7d1d4dd10e49d2) |
+| Passkey member pays round 2, their own turn | [`3372cd8a1a95…`](https://stellar.expert/explorer/testnet/tx/3372cd8a1a9585e3a7970fcf1e1ad8939c54fd47cc7588a029fd8f19eabae8ba) |
+| Passkey member closes round 2 from the app; the 3 USDC pot arrives in their wallet | [`b7fc1848a111…`](https://stellar.expert/explorer/testnet/tx/b7fc1848a1119c6cbfd15953c304130dad65a519e07984d705ab1279e6d89d5e) |
 
 ## How to run
 
