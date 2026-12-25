@@ -314,12 +314,18 @@ function viewCreate() {
     const contribution = parseUsdc(d.amount) ?? 0n;
     const valid = d.members.filter((m) => isAddress(m));
     const coll = collateralByTurn(d.members.length, d.collateral, contribution);
+    // The contract relocks what a recipient used up before their turn, so
+    // with the most flat collateral only the last member can break a circle,
+    // in their own round and at their own cost.
+    const full = d.collateral.kind === "Flat" && d.collateral.rounds >= d.members.length - 1;
     const covers =
       d.collateral.kind === "Tiered"
         ? t("tieredCovers")
-        : d.collateral.rounds === 0
-          ? t("noCollateral")
-          : t("partlySecured", { k: d.collateral.rounds });
+        : full
+          ? t("fullFlat")
+          : d.collateral.rounds === 0
+            ? t("noCollateral")
+            : t("partlySecured", { k: d.collateral.rounds });
     h(`${topbar()}<main class="wrap">
       <a href="#/" class="back">‹ ${esc(t("back"))}</a>
       <h1 class="h1">${esc(t("newCircle"))}</h1>
@@ -376,8 +382,8 @@ function viewCreate() {
               ? `<div class="flat"><input type="range" id="flat" min="0" max="${d.members.length - 1}" value="${d.collateral.rounds}"> <b>${d.collateral.rounds}</b> ${esc(t("flatRounds"))}</div>`
               : ""
           }</div>
-        <p class="covers">${esc(covers)}</p>
-        <p class="hint">${esc(t("breakHint"))}</p>
+        <p class="covers ${full ? "ok" : ""}">${esc(covers)}</p>
+        ${full ? "" : `<p class="hint">${esc(t("breakHint"))}</p>`}
       </section>
 
       <section class="card summary">
@@ -565,7 +571,7 @@ async function viewCircle(id: number) {
         ? `<section class="card"><h2>${esc(t("history"))}</h2><p class="hint">${esc(t("marksLegend"))}</p>
       <ol class="hist">${c.history
         .map(
-          (r, i) => `<li><b>${i + 1}.</b> ${avatar(r.recipient)} ${esc(label(r.recipient))} · <b>${r.pot > 0n ? fmtUsdc(r.pot) + " USDC" : "—"}</b>
+          (r, i) => `<li><b>${i + 1}.</b> ${avatar(r.recipient)} ${esc(label(r.recipient))} · <b>${r.pot > 0n ? fmtUsdc(r.pot) + " USDC" : "—"}</b>${r.relocked > 0n ? ` <span class="muted">🔒 ${esc(t("relocked", { x: fmtUsdc(r.relocked) }))}</span>` : ""}
           <span class="marks">${r.marks.map(markIco).join(" ")}</span></li>`,
         )
         .join("")}</ol></section>`

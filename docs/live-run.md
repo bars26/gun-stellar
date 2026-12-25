@@ -1,25 +1,24 @@
 # Live testnet run
 
-Contract `CCLWBMDM4CZYR2ZOUZTJEAJICUGGUZGPDZVKFGFMWSG7PDBBVKH6XA6B`, token: testnet USDC.
-Organizer `GAA7F7HKXDHZGFV4LY3RM3TBRJYTW6NDSE6E3FWQWYSQE7EQPFJLTA3W`, Ayşe `GBDOHTAJPJZ7BLAHQ4BLHOCSMI7I4ULPURS25KWL3GAH5ZJZMZIZO75G`, Mehmet `GBY37VPBYA33PSNLWWIVKAK6CXUEQXFLKUYEYUBAETCU4TOSYADTW5BQ`. Run on 2026-12-18 08:54 UTC.
+Contract `CAWUZPVHVMTYU7EB7E45KJZM7L37PRBI54DXXAUO3RXZ5GQ5S3NSY26T`, token: testnet USDC.
+Organizer `GAA7F7HKXDHZGFV4LY3RM3TBRJYTW6NDSE6E3FWQWYSQE7EQPFJLTA3W`, Ayşe `GBDOHTAJPJZ7BLAHQ4BLHOCSMI7I4ULPURS25KWL3GAH5ZJZMZIZO75G`, Mehmet `GBY37VPBYA33PSNLWWIVKAK6CXUEQXFLKUYEYUBAETCU4TOSYADTW5BQ`. Run on 2026-12-25 07:18 UTC.
 
 | Step | Transaction |
 |---|---|
-| Organizer creates the circle and locks 2 USDC (tiered, turn 1) | [`c8b9e9406899…`](https://stellar.expert/explorer/testnet/tx/c8b9e94068998f145da5e4c7311ba6030bcfa7afcf1103e70cf2e6fa3de2fd7b) |
-| Ayşe joins, locks 1 USDC (turn 2) | [`c693395557ee…`](https://stellar.expert/explorer/testnet/tx/c693395557ee73e62fa68446434ecde6dc9d441160bd4642c218809947450f68) |
-| Mehmet joins, locks 0 USDC (turn 3); circle starts | [`ed9fb813ecfe…`](https://stellar.expert/explorer/testnet/tx/ed9fb813ecfe42b11295a90f4edaab7aaeb7d49df53108d32652b1e4f48f13c9) |
-| Round 1: deployer pays 1 USDC | [`cfea6d288524…`](https://stellar.expert/explorer/testnet/tx/cfea6d288524b2e20289e1f0ff03d15b3121bcfa4bca886cd971815e2d079883) |
-| Round 1: ayse pays 1 USDC | [`f8e296eb6ede…`](https://stellar.expert/explorer/testnet/tx/f8e296eb6edef706bca45e7380cd27eb69bfc64f2caa4d222d2085c3873d0ac6) |
-| Round 1: mehmet pays 1 USDC | [`fe2f7df993e4…`](https://stellar.expert/explorer/testnet/tx/fe2f7df993e47e1df535952c6c832114e99a279af9158c909615c7d99ad975d2) |
-| Round 1 settled: 3 USDC pot to the organizer | [`ad2d4f04ce6d…`](https://stellar.expert/explorer/testnet/tx/ad2d4f04ce6d1bf334c5b1e98311f225edf070813a90dce84825fc0584ffd2cd) |
-| Round 2: Mehmet pays on time | [`c26fddf6112f…`](https://stellar.expert/explorer/testnet/tx/c26fddf6112fbb108657e0be675ca503db599f748c2ae4c05801d941aedd2120) |
-| Round 2: Ayşe pays late | [`3ce0c3ac9238…`](https://stellar.expert/explorer/testnet/tx/3ce0c3ac92381f6237e6ea2959273cb25a2bdc0da097f4eb2fb87c28b575c4f7) |
-| Round 2 settled: organizer's missed payment covered from collateral, 3 USDC pot to Ayşe | [`17219503c7f9…`](https://stellar.expert/explorer/testnet/tx/17219503c7f91e05331f6e4f33c22c23d55ed3fc5d6822501181141496332a20) |
-| Round 3: ayse pays 1 USDC | [`f31ce752b34a…`](https://stellar.expert/explorer/testnet/tx/f31ce752b34a209f6282159a43221199efb4386356af7fb851ecfa6552cfd618) |
-| Round 3: mehmet pays 1 USDC | [`2358d6add002…`](https://stellar.expert/explorer/testnet/tx/2358d6add002ef4105d2aa1a9f5af2e56b5afabef5f6f2b5f9b6ef0d939238fa) |
-| Round 3 settled: covered again, 3 USDC pot to Mehmet; circle completed, collateral refunded | [`6ad289e9fdf5…`](https://stellar.expert/explorer/testnet/tx/6ad289e9fdf566949fdf34c90b06f237ba038a5484e60ce96fa095326ab8ef2d) |
+| Organizer creates the circle and locks 2 USDC (tiered, turn 1) | [`a7debe4fbf85…`](https://stellar.expert/explorer/testnet/tx/a7debe4fbf855a319761f23a76942a0d75426fc4eff6d8379d8d3be714f6a82b) |
+| Ayşe joins, locks 1 USDC (turn 2) | [`68c46778dfc2…`](https://stellar.expert/explorer/testnet/tx/68c46778dfc2374bb6ab49764ee104b981c18f3b46250d5d687726b327b456be) |
+| Mehmet joins, locks 0 USDC (turn 3); circle starts | [`d45a0b63e3fe…`](https://stellar.expert/explorer/testnet/tx/d45a0b63e3fea5465b393d9a106e757fc3aa2db275f22f6a33d5d0c15184d2d7) |
+| Round 1: Ayşe pays 1 USDC | [`3df5c3dd83e7…`](https://stellar.expert/explorer/testnet/tx/3df5c3dd83e79b67c4b7c3b6fc6a1b2b68e6207642483f06bd0514081a478aaa) |
+| Round 1: Mehmet pays 1 USDC | [`c1803f818901…`](https://stellar.expert/explorer/testnet/tx/c1803f81890168f8545b5792252d502782f6b8f85424da1a9ea4d36296b37561) |
+| Round 1 settled: organizer's missed payment covered from collateral; of the 3 USDC pot the organizer gets 2 and 1 is locked again | [`8ef31039e566…`](https://stellar.expert/explorer/testnet/tx/8ef31039e566a55ad5ace3706e0f3917807482fe391b552beb731891546c0fb6) |
+| Round 2: Mehmet pays on time | [`5750e60e2074…`](https://stellar.expert/explorer/testnet/tx/5750e60e2074ac0cfad84525de4b3679042a05ff8e6c5f43acc79e7800526290) |
+| Round 2: Ayşe pays late | [`260bcb992222…`](https://stellar.expert/explorer/testnet/tx/260bcb992222673d1f304650f376b1b9860cc0df8cd6dfa72b9856e99d6edb5a) |
+| Round 2 settled: covered again, 3 USDC pot to Ayşe | [`cd360eac102e…`](https://stellar.expert/explorer/testnet/tx/cd360eac102e4424d8a968245e27650f519bf97baef7f1493ab926b223df9c91) |
+| Round 3: Ayşe pays 1 USDC | [`74834bee3b34…`](https://stellar.expert/explorer/testnet/tx/74834bee3b343a4ea7577835001f6e1f8beb42c931a4b59667ee8475b7127fac) |
+| Round 3: Mehmet pays 1 USDC | [`09d67bc41976…`](https://stellar.expert/explorer/testnet/tx/09d67bc41976b34ee96decbd0522bdc11cf640c04370c22c84f4cda6374a3eab) |
+| Round 3 settled: covered again, 3 USDC pot to Mehmet; circle completed | [`61cc76632f6e…`](https://stellar.expert/explorer/testnet/tx/61cc76632f6ec1c7823fc476941750ae200a14fb6deecf1408aab57aeb4ed4d4) |
 
-Final state of circle 2:
+Final state of circle 1:
 
 ```json
 {
@@ -37,43 +36,46 @@ Final state of circle 2:
         "order": "Set",
         "period": 60
     },
-    "created_at": 1797584055,
-    "due_at": 1797584270,
-    "ended_at": 1797584285,
+    "created_at": 1798183129,
+    "due_at": 1798183344,
+    "ended_at": 1798183354,
     "history": [
         {
-            "closed_at": 1797584095,
+            "closed_at": 1798183209,
             "marks": [
-                1,
+                3,
                 1,
                 1
             ],
             "pot": "30000000",
-            "recipient": "GAA7F7HKXDHZGFV4LY3RM3TBRJYTW6NDSE6E3FWQWYSQE7EQPFJLTA3W"
+            "recipient": "GAA7F7HKXDHZGFV4LY3RM3TBRJYTW6NDSE6E3FWQWYSQE7EQPFJLTA3W",
+            "relocked": "10000000"
         },
         {
-            "closed_at": 1797584210,
+            "closed_at": 1798183284,
             "marks": [
                 3,
                 2,
                 1
             ],
             "pot": "30000000",
-            "recipient": "GBDOHTAJPJZ7BLAHQ4BLHOCSMI7I4ULPURS25KWL3GAH5ZJZMZIZO75G"
+            "recipient": "GBDOHTAJPJZ7BLAHQ4BLHOCSMI7I4ULPURS25KWL3GAH5ZJZMZIZO75G",
+            "relocked": "0"
         },
         {
-            "closed_at": 1797584285,
+            "closed_at": 1798183354,
             "marks": [
                 3,
                 1,
                 1
             ],
             "pot": "30000000",
-            "recipient": "GBY37VPBYA33PSNLWWIVKAK6CXUEQXFLKUYEYUBAETCU4TOSYADTW5BQ"
+            "recipient": "GBY37VPBYA33PSNLWWIVKAK6CXUEQXFLKUYEYUBAETCU4TOSYADTW5BQ",
+            "relocked": "0"
         }
     ],
-    "id": 2,
-    "join_by": 1797584655,
+    "id": 1,
+    "join_by": 1798183729,
     "marks": [
         0,
         0,
@@ -83,7 +85,7 @@ Final state of circle 2:
         {
             "addr": "GAA7F7HKXDHZGFV4LY3RM3TBRJYTW6NDSE6E3FWQWYSQE7EQPFJLTA3W",
             "collateral": "0",
-            "covered": 2,
+            "covered": 3,
             "defaulted": false,
             "joined": true,
             "late": 0,
@@ -116,7 +118,7 @@ Final state of circle 2:
     ],
     "organizer": "GAA7F7HKXDHZGFV4LY3RM3TBRJYTW6NDSE6E3FWQWYSQE7EQPFJLTA3W",
     "round": 3,
-    "started_at": 1797584070,
+    "started_at": 1798183139,
     "status": "Completed",
     "turns": [
         0,

@@ -4,11 +4,12 @@
 # docs/live-run.md.
 #
 # Scenario (Set order, Tiered collateral, 1 USDC per round, 60 s rounds):
-#   round 1  everyone pays, the pot goes to the organizer (turn 1)
-#   round 2  the organizer stops paying -> covered from collateral;
-#            Ayşe pays late; the pot goes to Ayşe
-#   round 3  the organizer misses again -> covered again; the pot goes to Mehmet
-#   end      collateral refunded, everyone ends even
+#   The organizer has the first turn and never pays a single round.
+#   round 1  the organizer's miss is covered from collateral; the pot is
+#            theirs, but 1 USDC of it is locked again for the rounds they owe
+#   round 2  covered again; Ayşe pays late; the pot goes to Ayşe
+#   round 3  covered again; the pot goes to Mehmet
+#   end      everyone ends even, the organizer included
 #
 # Needs: stellar CLI, identities gun-deployer / gun-ayse / gun-mehmet with
 # USDC trustlines and about 3 USDC each, and the contract alias "gun".
@@ -60,28 +61,29 @@ ID=${ID//\"/}
 invoke gun-ayse "Ayşe joins, locks 1 USDC (turn 2)" -- join --id "$ID" --member "$A" >/dev/null
 invoke gun-mehmet "Mehmet joins, locks 0 USDC (turn 3); circle starts" -- join --id "$ID" --member "$M" >/dev/null
 
-# Round 1: everyone pays.
-for k in deployer ayse mehmet; do
-  addr=$(stellar keys address gun-$k 2>/dev/null)
-  invoke gun-$k "Round 1: $k pays 1 USDC" -- pay --id "$ID" --member "$addr" >/dev/null
-done
-invoke gun-mehmet "Round 1 settled: 3 USDC pot to the organizer" -- settle --id "$ID" >/dev/null
+wait_due() {
+  local due
+  due=$(view circle --id "$ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["due_at"])')
+  while [ "$(date +%s)" -le "$((due + 5))" ]; do sleep 5; done
+}
+
+# Round 1: the organizer never pays.
+invoke gun-ayse "Round 1: Ayşe pays 1 USDC" -- pay --id "$ID" --member "$A" >/dev/null
+invoke gun-mehmet "Round 1: Mehmet pays 1 USDC" -- pay --id "$ID" --member "$M" >/dev/null
+wait_due
+invoke gun-mehmet "Round 1 settled: organizer's missed payment covered from collateral; of the 3 USDC pot the organizer gets 2 and 1 is locked again" -- settle --id "$ID" >/dev/null
 
 # Round 2: Mehmet on time, Ayşe late, organizer never.
 invoke gun-mehmet "Round 2: Mehmet pays on time" -- pay --id "$ID" --member "$M" >/dev/null
-due=$(view circle --id "$ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["due_at"])')
-while [ "$(date +%s)" -le "$((due + 5))" ]; do sleep 5; done
+wait_due
 invoke gun-ayse "Round 2: Ayşe pays late" -- pay --id "$ID" --member "$A" >/dev/null
-invoke gun-ayse "Round 2 settled: organizer's missed payment covered from collateral, 3 USDC pot to Ayşe" -- settle --id "$ID" >/dev/null
+invoke gun-ayse "Round 2 settled: covered again, 3 USDC pot to Ayşe" -- settle --id "$ID" >/dev/null
 
 # Round 3: organizer misses again.
-for k in ayse mehmet; do
-  addr=$(stellar keys address gun-$k 2>/dev/null)
-  invoke gun-$k "Round 3: $k pays 1 USDC" -- pay --id "$ID" --member "$addr" >/dev/null
-done
-due=$(view circle --id "$ID" | python3 -c 'import json,sys; print(json.load(sys.stdin)["due_at"])')
-while [ "$(date +%s)" -le "$((due + 5))" ]; do sleep 5; done
-invoke gun-ayse "Round 3 settled: covered again, 3 USDC pot to Mehmet; circle completed, collateral refunded" -- settle --id "$ID" >/dev/null
+invoke gun-ayse "Round 3: Ayşe pays 1 USDC" -- pay --id "$ID" --member "$A" >/dev/null
+invoke gun-mehmet "Round 3: Mehmet pays 1 USDC" -- pay --id "$ID" --member "$M" >/dev/null
+wait_due
+invoke gun-ayse "Round 3 settled: covered again, 3 USDC pot to Mehmet; circle completed" -- settle --id "$ID" >/dev/null
 
 log ""
 log "Final state of circle $ID:"

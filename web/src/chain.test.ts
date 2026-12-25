@@ -96,11 +96,12 @@ describe("contract encoding", () => {
         defaulted: false,
       })),
       marks: [0, 1, 2],
-      history: [{ recipient: A, pot: 3n, closed_at: 5n, marks: [1, 1, 3] }],
+      history: [{ recipient: A, pot: 3n, relocked: 1n, closed_at: 5n, marks: [1, 1, 3] }],
     });
     expect(c.status).toBe("Active");
     expect(c.cfg.order).toBe("Set");
     expect(c.cfg.collateral).toEqual({ kind: "Tiered" });
     expect(c.history[0].marks).toEqual([1, 1, 3]);
+    expect(c.history[0].relocked).toBe(1n);
   });
 });

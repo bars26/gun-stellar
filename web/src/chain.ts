@@ -30,6 +30,8 @@ export interface Member {
 export interface RoundRecord {
   recipient: string;
   pot: bigint;
+  /** Part of the pot locked again as the recipient's collateral. */
+  relocked: bigint;
   closed_at: bigint;
   marks: number[];
 }

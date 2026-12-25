@@ -12,16 +12,23 @@
 //! * **Collateral**: `Flat(k)` (every member locks `k` contributions) or
 //!   `Tiered` (the member with turn `t` locks `members - 1 - t`
 //!   contributions, i.e. exactly what they owe after their own turn).
-//!   Neither rule makes a circle unbreakable: it breaks when a member
-//!   misses more payments than they locked.
 //!
 //! Round flow: members pay before the due time; anyone may call `settle`
 //! once the round is due (or as soon as everyone has paid). Missing payments
-//! are covered from the payer's own collateral, so the recipient still gets
-//! the full pot, and the miss is marked publicly. The pot is sent straight
-//! to the recipient. After the last round all remaining collateral is
+//! are covered from the payer's own collateral, so the round still has a
+//! full pot, and the miss is marked publicly. The pot is sent straight to
+//! the recipient. After the last round all remaining collateral is
 //! refunded. If a member misses a payment with no collateral left the
 //! circle breaks and winds down (see `wind_down`).
+//!
+//! **Relocking.** A recipient who missed payments before their own turn has
+//! used up collateral they need for the rounds after it. That part of the
+//! pot is locked again instead of being paid out. With `Tiered` and
+//! `Flat(members - 1)` a member who has had the pot therefore always has
+//! enough locked for everything they still owe: nobody can take a pot and
+//! break the circle. What can still break it is a member who is waiting for
+//! their turn. With `Flat(members - 1)` even that cannot hurt anyone else:
+//! only the last member can run out, by never paying, in their own round.
 //!
 //! Every loop is bounded by the member count (at most 12).
 #![no_std]
@@ -135,7 +142,7 @@ pub struct Member {
     pub collateral: i128,
     /// Contributions that reached a pot, including ones covered from collateral.
     pub paid_in: i128,
-    /// Pots received.
+    /// Pots received, including any part that was locked again as collateral.
     pub received: i128,
     /// Collateral, refunds and compensation sent back to the member.
     pub returned: i128,
@@ -151,6 +158,8 @@ pub struct RoundRecord {
     pub recipient: Address,
     /// 0 if the round broke and no pot was paid.
     pub pot: i128,
+    /// The part of the pot locked again as the recipient's collateral.
+    pub relocked: i128,
     pub closed_at: u64,
     /// One mark per member, in member (listed) order.
     pub marks: Vec<u32>,
@@ -229,6 +238,7 @@ pub struct PotPaid {
     pub round: u32,
     pub recipient: Address,
     pub pot: i128,
+    pub relocked: i128,
     pub marks: Vec<u32>,
 }
 
@@ -369,7 +379,8 @@ impl Gun {
 
     /// Closes the current round. Anyone may call it once the round is due,
     /// or earlier if every member has paid. Unpaid contributions are covered
-    /// from collateral; the pot goes to the round's recipient.
+    /// from collateral; the pot goes to the round's recipient, minus what
+    /// they must lock again for payments missed before their turn.
     pub fn settle(env: Env, id: u32) -> Result<(), Error> {
         let mut c = load(&env, id)?;
         if c.status != Status::Active {
@@ -408,6 +419,7 @@ impl Gun {
             c.history.push_back(RoundRecord {
                 recipient,
                 pot: 0,
+                relocked: 0,
                 closed_at: now,
                 marks: c.marks.clone(),
             });
@@ -424,13 +436,20 @@ impl Gun {
         }
 
         let pot = amount * n as i128;
-        token_client(&env).transfer(&env.current_contract_address(), &recipient, &pot);
         let mut rm = c.members.get_unchecked(ri);
+        // The recipient leaves this round with the collateral the rule asks
+        // for, capped at the rounds they still owe. Whatever earlier misses
+        // used up is kept back from the pot (always less than the pot).
+        let needed = collateral_for(&c, ri).min(amount * (n - 1 - r) as i128);
+        let relocked = (needed - rm.collateral).max(0);
+        send(&env, &recipient, pot - relocked);
         rm.received += pot;
+        rm.collateral += relocked;
         c.members.set(ri, rm);
         c.history.push_back(RoundRecord {
             recipient: recipient.clone(),
             pot,
+            relocked,
             closed_at: now,
             marks: c.marks.clone(),
         });
@@ -439,6 +458,7 @@ impl Gun {
             round: r,
             recipient,
             pot,
+            relocked,
             marks: c.marks.clone(),
         }
         .publish(&env);
@@ -678,10 +698,11 @@ fn start(env: &Env, c: &mut Circle) {
 ///
 /// A defaulter has no collateral left by definition (collateral is always a
 /// whole number of contributions, and a member only defaults when it cannot
-/// cover one), so there is nothing of theirs to redistribute. Pots a
-/// defaulter already received cannot be recovered; the books show each
-/// member's `paid_in` and `received` so the loss is visible. A circle can
-/// end here under every rule, `Tiered` and `Flat(members - 1)` included.
+/// cover one), so there is nothing of theirs to redistribute. Pots already
+/// paid out are not recovered; the books show each member's `paid_in` and
+/// `received` so the loss is visible. With `Tiered` and `Flat(members - 1)`
+/// the defaulter has never had a pot (see "Relocking" above); with a lower
+/// `Flat(k)` they may have.
 fn wind_down(env: &Env, c: &mut Circle) {
     let n = c.members.len();
     let amount = c.cfg.contribution;

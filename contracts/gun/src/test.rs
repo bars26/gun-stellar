@@ -3,7 +3,7 @@ extern crate std;
 
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, Ledger},
+    testutils::{Address as _, EnvTestConfig, Ledger},
     token::{StellarAssetClient, TokenClient},
     vec, Address, Env, String, Vec,
 };
@@ -19,7 +19,10 @@ struct T {
 }
 
 fn setup(n: usize) -> T {
-    let env = Env::default();
+    // No snapshot files: some tests run hundreds of circles.
+    let env = Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
     env.mock_all_auths();
     env.ledger().with_mut(|l| l.timestamp = 1_000_000);
     let admin = Address::generate(&env);
@@ -348,13 +351,13 @@ fn tiered_covers_a_recipient_who_stops_paying_after_their_turn() {
     assert_eq!(t.held(), 0);
 }
 
-/// Runs a circle in which `who` skips the rounds set in `skips` (bit r =
-/// round r) and everyone else always pays on time.
-fn run_skipping(t: &T, id: u32, n: usize, who: usize, skips: u32) -> Circle {
-    for r in 0..n as u32 {
-        for (i, u) in t.users.iter().take(n).enumerate() {
-            if i != who || skips & (1 << r) == 0 {
-                t.gun.pay(&id, u);
+/// Runs a circle to its end. Member `i` skips the rounds set in `skips[i]`
+/// (bit r = round r) and pays every other round on time.
+fn run_skipping(t: &T, id: u32, skips: &[u32]) -> Circle {
+    for r in 0..skips.len() {
+        for (i, s) in skips.iter().enumerate() {
+            if s & (1 << r) == 0 {
+                t.gun.pay(&id, &t.users[i]);
             }
         }
         t.advance(7 * 86_400 + 1);
@@ -373,7 +376,7 @@ fn tiered_breaks_when_the_last_member_misses_round_one() {
     let t = setup(4);
     let id = t.create(4, Order::Set, Collateral::Tiered);
     t.join_all(id, 4);
-    let c = run_skipping(&t, id, 4, 3, 0b0001);
+    let c = run_skipping(&t, id, &[0, 0, 0, 0b0001]);
     assert_eq!(c.status, Status::Broken);
     assert!(c.members.get_unchecked(3).defaulted);
     let h = c.history.get_unchecked(0);
@@ -388,68 +391,116 @@ fn tiered_breaks_when_the_last_member_misses_round_one() {
 }
 
 #[test]
-fn a_member_who_never_pays_can_take_the_pot_and_break_the_last_round() {
-    // The most collateral a member can lock is n - 1 contributions, under
-    // both rules. user0 never pays: collateral covers the first n - 1
-    // rounds, including the one whose pot user0 receives, and round n breaks.
+fn a_member_who_never_pays_relocks_part_of_the_pot_and_gains_nothing() {
+    // user0 locks 3, never pays and has the first turn. Round 1 uses up one
+    // contribution, so one is kept back from the pot: 3 are locked again and
+    // cover rounds 2 to 4.
     for rule in [Collateral::Tiered, Collateral::Flat(3)] {
         let t = setup(4);
         let id = t.create(4, Order::Set, rule);
         t.join_all(id, 4);
-        let c = run_skipping(&t, id, 4, 0, 0b1111);
-        assert_eq!(c.status, Status::Broken);
-        assert_eq!(c.history.len(), 4);
-        assert_eq!(c.members.get_unchecked(0).covered, 3);
-        assert_eq!(c.members.get_unchecked(0).received, 4 * C);
-        // Everyone who had a pot is one contribution ahead; the last member
-        // never gets one and loses the three rounds they paid.
-        for i in 0..3 {
-            assert_eq!(t.bal(i), START_BAL + C);
+        for u in t.users.iter().skip(1) {
+            t.gun.pay(&id, u);
         }
-        assert_eq!(t.bal(3), START_BAL - 3 * C);
+        t.advance(7 * 86_400 + 1);
+        let before = t.bal(0);
+        t.gun.settle(&id);
+        assert_eq!(t.bal(0), before + 3 * C);
+        let c = t.gun.circle(&id);
+        let h = c.history.get_unchecked(0);
+        assert_eq!((h.pot, h.relocked), (4 * C, C));
+        assert_eq!(c.members.get_unchecked(0).collateral, 3 * C);
+        assert_eq!(c.members.get_unchecked(0).received, 4 * C);
+        assert_eq!(t.held(), t.owed(&c));
+        for _ in 1..4 {
+            for u in t.users.iter().skip(1) {
+                t.gun.pay(&id, u);
+            }
+            t.advance(7 * 86_400 + 1);
+            t.gun.settle(&id);
+        }
+        let c = t.gun.circle(&id);
+        assert_eq!(c.status, Status::Completed);
+        assert_eq!(c.members.get_unchecked(0).covered, 4);
+        for i in 0..4 {
+            assert_eq!(t.bal(i), START_BAL, "member {i} ends even");
+        }
         assert_eq!(t.held(), 0);
     }
 }
 
 #[test]
-fn a_circle_breaks_exactly_when_a_member_misses_more_than_they_locked() {
-    // One member skips every possible set of rounds, from every turn.
-    const N: usize = 4;
-    for rule in [Collateral::Tiered, Collateral::Flat(3)] {
-        for who in 0..N {
-            for skips in 0..1u32 << N {
-                let t = setup(N);
-                let id = t.create(N, Order::Set, rule);
-                t.join_all(id, N);
-                let locked = t
-                    .gun
-                    .circle(&id)
-                    .members
-                    .get_unchecked(who as u32)
-                    .collateral
-                    / C;
-                let c = run_skipping(&t, id, N, who, skips);
-                let breaks = skips.count_ones() as i128 > locked;
-                let want = if breaks {
-                    Status::Broken
-                } else {
-                    Status::Completed
-                };
-                assert_eq!(c.status, want, "{rule:?} turn {who} skips {skips:04b}");
-                assert_eq!(t.held(), 0);
-                if !breaks {
+fn relocking_never_asks_for_more_than_the_rule() {
+    // Flat(1), 4 members. user1 misses round 1 (covered) and takes the pot
+    // in round 2: one contribution is locked again, not the two they owe.
+    let t = setup(4);
+    let id = t.create(4, Order::Set, Collateral::Flat(1));
+    t.join_all(id, 4);
+    let c = run_skipping(&t, id, &[0, 0b1101, 0, 0]);
+    let h = c.history.get_unchecked(1);
+    assert_eq!((h.pot, h.relocked), (4 * C, C));
+    // It covers round 3; round 4 breaks the circle. A low flat collateral
+    // does not stop a member from leaving after the pot.
+    assert_eq!(c.status, Status::Broken);
+    assert!(c.members.get_unchecked(1).defaulted);
+    assert_eq!(c.members.get_unchecked(1).covered, 2);
+    assert_eq!(t.held(), 0);
+}
+
+/// Three members, every combination of missed rounds by all of them.
+fn check_every_combination(rule: Collateral) {
+    const N: usize = 3;
+    std::thread::scope(|s| {
+        for first in 0..4u32 {
+            s.spawn(move || {
+                for x in (first..1 << (N * N)).step_by(4) {
+                    let skips = [x & 7, x >> 3 & 7, x >> 6 & 7];
+                    let t = setup(N);
+                    let id = t.create(N, Order::Set, rule);
+                    t.join_all(id, N);
+                    let c = run_skipping(&t, id, &skips);
+                    assert_eq!(t.held(), 0);
                     for i in 0..N {
-                        assert_eq!(t.bal(i), START_BAL);
+                        let m = c.members.get_unchecked(i as u32);
+                        let tag = std::format!("{rule:?} {skips:?} member {i}");
+                        // The books explain every balance.
+                        assert_eq!(
+                            t.bal(i),
+                            START_BAL + m.received - m.paid_in - m.collateral,
+                            "{tag}"
+                        );
+                        if c.status == Status::Completed {
+                            assert_eq!(t.bal(i), START_BAL, "{tag}");
+                        }
+                        // Whoever breaks the circle never had a pot and
+                        // never comes out ahead.
+                        if m.defaulted {
+                            assert_eq!(c.status, Status::Broken, "{tag}");
+                            assert_eq!(m.received, 0, "{tag}");
+                            assert!(t.bal(i) <= START_BAL, "{tag}");
+                        }
+                        // With the most flat collateral, a member who pays
+                        // every round always gets the full pot in hand.
+                        if rule == Collateral::Flat(N as u32 - 1) && skips[i] == 0 {
+                            assert_eq!(m.received, N as i128 * C, "{tag}");
+                            assert_eq!(c.history.get_unchecked(i as u32).relocked, 0);
+                            assert!(t.bal(i) >= START_BAL, "{tag}");
+                        }
                     }
                 }
-                // Tiered: paying every round up to and including their own
-                // turn is enough for a member to never break the circle.
-                if rule == Collateral::Tiered && skips & ((2 << who) - 1) == 0 {
-                    assert!(!breaks);
-                }
-            }
+            });
         }
-    }
+    });
+}
+
+#[test]
+fn tiered_nobody_takes_the_pot_and_breaks_the_circle() {
+    check_every_combination(Collateral::Tiered);
+}
+
+#[test]
+fn full_flat_secures_every_member_who_pays() {
+    check_every_combination(Collateral::Flat(2));
 }
 
 #[test]
