@@ -11,9 +11,9 @@
 //!   (shuffled on chain with the Soroban PRNG when the last member joins).
 //! * **Collateral**: `Flat(k)` (every member locks `k` contributions) or
 //!   `Tiered` (the member with turn `t` locks `members - 1 - t`
-//!   contributions, i.e. exactly what they still owe after receiving the
-//!   pot). Tiered and `Flat(members - 1)` are *fully secured*: every member
-//!   is guaranteed the full pot.
+//!   contributions, i.e. exactly what they owe after their own turn).
+//!   Neither rule makes a circle unbreakable: it breaks when a member
+//!   misses more payments than they locked.
 //!
 //! Round flow: members pay before the due time; anyone may call `settle`
 //! once the round is due (or as soon as everyone has paid). Missing payments
@@ -680,8 +680,8 @@ fn start(env: &Env, c: &mut Circle) {
 /// whole number of contributions, and a member only defaults when it cannot
 /// cover one), so there is nothing of theirs to redistribute. Pots a
 /// defaulter already received cannot be recovered; the books show each
-/// member's `paid_in` and `received` so the loss is visible. Fully secured
-/// circles (`Tiered` or `Flat(members - 1)`) can never reach this point.
+/// member's `paid_in` and `received` so the loss is visible. A circle can
+/// end here under every rule, `Tiered` and `Flat(members - 1)` included.
 fn wind_down(env: &Env, c: &mut Circle) {
     let n = c.members.len();
     let amount = c.cfg.contribution;

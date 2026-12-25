@@ -321,9 +321,9 @@ fn missed_payment_is_covered_and_recipient_gets_full_pot() {
 }
 
 #[test]
-fn tiered_is_fully_secured_when_a_recipient_stops_paying() {
-    // user0 takes the first pot and then never pays again. Tiered
-    // collateral (3 contributions) covers every remaining round.
+fn tiered_covers_a_recipient_who_stops_paying_after_their_turn() {
+    // user0 pays round 1, takes the first pot and then never pays again.
+    // Tiered collateral (3 contributions) covers every remaining round.
     let t = setup(4);
     let id = t.create(4, Order::Set, Collateral::Tiered);
     t.join_all(id, 4);
@@ -346,6 +346,110 @@ fn tiered_is_fully_secured_when_a_recipient_stops_paying() {
     }
     assert_eq!(t.bal(0), START_BAL);
     assert_eq!(t.held(), 0);
+}
+
+/// Runs a circle in which `who` skips the rounds set in `skips` (bit r =
+/// round r) and everyone else always pays on time.
+fn run_skipping(t: &T, id: u32, n: usize, who: usize, skips: u32) -> Circle {
+    for r in 0..n as u32 {
+        for (i, u) in t.users.iter().take(n).enumerate() {
+            if i != who || skips & (1 << r) == 0 {
+                t.gun.pay(&id, u);
+            }
+        }
+        t.advance(7 * 86_400 + 1);
+        t.gun.settle(&id);
+        if t.gun.circle(&id).status != Status::Active {
+            break;
+        }
+    }
+    t.gun.circle(&id)
+}
+
+#[test]
+fn tiered_breaks_when_the_last_member_misses_round_one() {
+    // The last member in turn order locks nothing, so their first miss
+    // already breaks a tiered circle.
+    let t = setup(4);
+    let id = t.create(4, Order::Set, Collateral::Tiered);
+    t.join_all(id, 4);
+    let c = run_skipping(&t, id, 4, 3, 0b0001);
+    assert_eq!(c.status, Status::Broken);
+    assert!(c.members.get_unchecked(3).defaulted);
+    let h = c.history.get_unchecked(0);
+    assert_eq!(h.pot, 0);
+    assert_eq!(h.marks, vec![&t.env, ON_TIME, ON_TIME, ON_TIME, MISSED]);
+    // No pot had been paid yet: the round's payments and the collateral go
+    // back, so nobody loses money, but nobody gets a pot either.
+    for i in 0..4 {
+        assert_eq!(t.bal(i), START_BAL);
+    }
+    assert_eq!(t.held(), 0);
+}
+
+#[test]
+fn a_member_who_never_pays_can_take_the_pot_and_break_the_last_round() {
+    // The most collateral a member can lock is n - 1 contributions, under
+    // both rules. user0 never pays: collateral covers the first n - 1
+    // rounds, including the one whose pot user0 receives, and round n breaks.
+    for rule in [Collateral::Tiered, Collateral::Flat(3)] {
+        let t = setup(4);
+        let id = t.create(4, Order::Set, rule);
+        t.join_all(id, 4);
+        let c = run_skipping(&t, id, 4, 0, 0b1111);
+        assert_eq!(c.status, Status::Broken);
+        assert_eq!(c.history.len(), 4);
+        assert_eq!(c.members.get_unchecked(0).covered, 3);
+        assert_eq!(c.members.get_unchecked(0).received, 4 * C);
+        // Everyone who had a pot is one contribution ahead; the last member
+        // never gets one and loses the three rounds they paid.
+        for i in 0..3 {
+            assert_eq!(t.bal(i), START_BAL + C);
+        }
+        assert_eq!(t.bal(3), START_BAL - 3 * C);
+        assert_eq!(t.held(), 0);
+    }
+}
+
+#[test]
+fn a_circle_breaks_exactly_when_a_member_misses_more_than_they_locked() {
+    // One member skips every possible set of rounds, from every turn.
+    const N: usize = 4;
+    for rule in [Collateral::Tiered, Collateral::Flat(3)] {
+        for who in 0..N {
+            for skips in 0..1u32 << N {
+                let t = setup(N);
+                let id = t.create(N, Order::Set, rule);
+                t.join_all(id, N);
+                let locked = t
+                    .gun
+                    .circle(&id)
+                    .members
+                    .get_unchecked(who as u32)
+                    .collateral
+                    / C;
+                let c = run_skipping(&t, id, N, who, skips);
+                let breaks = skips.count_ones() as i128 > locked;
+                let want = if breaks {
+                    Status::Broken
+                } else {
+                    Status::Completed
+                };
+                assert_eq!(c.status, want, "{rule:?} turn {who} skips {skips:04b}");
+                assert_eq!(t.held(), 0);
+                if !breaks {
+                    for i in 0..N {
+                        assert_eq!(t.bal(i), START_BAL);
+                    }
+                }
+                // Tiered: paying every round up to and including their own
+                // turn is enough for a member to never break the circle.
+                if rule == Collateral::Tiered && skips & ((2 << who) - 1) == 0 {
+                    assert!(!breaks);
+                }
+            }
+        }
+    }
 }
 
 #[test]

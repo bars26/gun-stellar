@@ -547,19 +547,11 @@ input[type="range"] {
   gap: 10px;
 }
 
-.secure {
+.covers {
   font-weight: 700;
   border-radius: 12px;
   padding: 10px 12px;
   margin: 10px 0 0;
-}
-
-.secure.ok {
-  background: color-mix(in srgb, var(--ok) 14%, transparent);
-  color: var(--ok);
-}
-
-.secure.warn {
   background: color-mix(in srgb, var(--warn) 14%, transparent);
   color: var(--warn);
 }

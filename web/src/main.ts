@@ -313,15 +313,13 @@ function viewCreate() {
   const render = () => {
     const contribution = parseUsdc(d.amount) ?? 0n;
     const valid = d.members.filter((m) => isAddress(m));
-    const n = Math.max(d.members.length, 3);
     const coll = collateralByTurn(d.members.length, d.collateral, contribution);
-    const k = d.collateral.kind === "Flat" ? d.collateral.rounds : n - 1;
-    const secured =
-      d.collateral.kind === "Tiered" || k >= d.members.length - 1
-        ? t("fullySecured")
-        : k === 0
+    const covers =
+      d.collateral.kind === "Tiered"
+        ? t("tieredCovers")
+        : d.collateral.rounds === 0
           ? t("noCollateral")
-          : t("partlySecured", { k });
+          : t("partlySecured", { k: d.collateral.rounds });
     h(`${topbar()}<main class="wrap">
       <a href="#/" class="back">‹ ${esc(t("back"))}</a>
       <h1 class="h1">${esc(t("newCircle"))}</h1>
@@ -378,7 +376,8 @@ function viewCreate() {
               ? `<div class="flat"><input type="range" id="flat" min="0" max="${d.members.length - 1}" value="${d.collateral.rounds}"> <b>${d.collateral.rounds}</b> ${esc(t("flatRounds"))}</div>`
               : ""
           }</div>
-        <p class="secure ${secured === t("fullySecured") ? "ok" : "warn"}">${esc(secured)}</p>
+        <p class="covers">${esc(covers)}</p>
+        <p class="hint">${esc(t("breakHint"))}</p>
       </section>
 
       <section class="card summary">

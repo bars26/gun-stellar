@@ -8,14 +8,14 @@ The hard part has never been the maths. It is trust: someone takes the pot early
 - **No fees to think about.** A fee sponsor pays every transaction, so members never see XLM.
 - **Stablecoin money.** Circles run in USDC.
 - **The organizer picks the rules.** Payout order is either *set* by the organizer or *drawn* on chain. Collateral is either *flat* (everyone locks the same number of payments) or *tiered* (whoever gets the pot earlier locks more).
-- **Collateral covers misses.** If someone misses a payment, their own collateral pays it, so the recipient still gets the full pot. The miss is marked publicly. With tiered collateral every member is guaranteed the full pot, even if someone takes the first pot and disappears.
+- **Collateral covers misses.** If someone misses a payment, their own collateral pays it for as long as it lasts, so the recipient still gets the full pot. The miss is marked publicly. With tiered collateral, a member who pays every round up to and including their own turn has enough locked for everything they owe after it, even if they then disappear. A member who misses more payments than they locked breaks the circle.
 - **Phone-first, Turkish and English,** with the members drawn around a ring and the current recipient highlighted.
 
 > Testnet only. Live app: **[gun-stellar-bars26.vercel.app](https://gun-stellar-bars26.vercel.app)** · [Demo video (2 min)](https://youtu.be/XX0Mm4PjNBE) · Contract: [`CCLWBMDM…XA6B`](https://stellar.expert/explorer/testnet/contract/CCLWBMDM4CZYR2ZOUZTJEAJICUGGUZGPDZVKFGFMWSG7PDBBVKH6XA6B)
 
 ## Who it is for
 
-Groups who already save together: neighbours, colleagues, family, diaspora communities sending money home. Gün does not replace the social side of a circle; it removes the parts that go wrong: the organizer holding cash, arguments over who paid, and the member who stops paying after their turn.
+Groups who already save together: neighbours, colleagues, family, diaspora communities sending money home. Gün does not replace the social side of a circle; it targets the parts that go wrong: the organizer holding cash, arguments over who paid, and the member who stops paying after their turn.
 
 ## How a circle works
 
@@ -25,14 +25,21 @@ Groups who already save together: neighbours, colleagues, family, diaspora commu
 4. **Settle.** Once the round is due, or as soon as everyone has paid, anyone can close it. Unpaid contributions are taken from the payer's collateral (🛡️ covered), and the whole pot goes straight to that round's recipient.
 5. **Finish.** After the last round all remaining collateral is refunded.
 
-If a member misses a payment and has no collateral left, the circle *breaks* and winds down: everything paid into that round is returned, and honest members get their collateral back. Fully secured circles (tiered, or flat with members − 1 payments) can never break.
+If a member misses a payment and has no collateral left, the circle *breaks* and winds down: everything paid into that round is returned, and honest members get their remaining collateral back. Pots already paid out are not recovered, so members who have not had their turn lose what they paid in earlier rounds. No collateral rule makes a circle unbreakable.
 
 ### Collateral, precisely
 
-| Rule | Member with turn *t* (0-based) of *n* locks | Guarantee |
+| Rule | Member with turn *t* (0-based) of *n* locks | What it covers |
 |---|---|---|
-| Tiered | (*n* − 1 − *t*) × contribution | Fully secured: after receiving the pot, a member's collateral equals exactly what they still owe |
-| Flat(*k*) | *k* × contribution | Fully secured when *k* = *n* − 1; otherwise covers *k* misses per member |
+| Tiered | (*n* − 1 − *t*) × contribution | Everything a member owes after their turn, if they paid every round up to and including it. The last member locks nothing |
+| Flat(*k*) | *k* × contribution | *k* misses per member, at most *n* − 1 |
+
+A circle breaks exactly when one member misses more payments than they locked. Two cases to know about before choosing:
+
+- **A member who has not had a turn yet can break a tiered circle.** If the last member misses round 1, the circle ends there. No pot has been paid, so everyone gets their money back.
+- **A member who never pays at all can still receive a pot.** The first member of a tiered circle locks *n* − 1 payments. If they never pay, that covers every round but the last, including the one whose pot they receive; the last round then breaks, they end one payment ahead, and the last member loses the *n* − 1 payments they made. Flat(*n* − 1) has the same limit.
+
+The tests in `contracts/gun/src/test.rs` check this rule in a four-member circle, for every turn and every combination of rounds one member can miss.
 
 With a drawn order and tiered collateral the turn is unknown at join time, so everyone locks *n* − 1 payments and the excess is refunded the moment the order is drawn.
 
@@ -108,7 +115,7 @@ Requirements: Rust (stable) with the `wasm32v1-none` target, the [Stellar CLI](h
 ### Contract
 
 ```bash
-cargo test                      # 19 tests
+cargo test                      # 22 tests
 stellar contract build          # target/wasm32v1-none/release/gun.wasm
 ```
 
@@ -143,7 +150,7 @@ Open it on a device with a passkey (any recent phone or laptop), tap **Create my
 
 Gün is inspired by our earlier entry, [Gün on gno.land](https://github.com/bars26/gun-circles), and reuses its rules and test ideas; the Stellar code is new.
 
-Other ROSCA projects exist on Stellar (for example SoroSave, stellar-rosca, clixpesa's soroban-rosca). Gün differs in passkey sign-in with sponsored fees, organizer-chosen payout order and collateral, tiered collateral that fully secures every member, and a phone-first bilingual UI for people who have never used crypto.
+Other ROSCA projects exist on Stellar (for example SoroSave, stellar-rosca, clixpesa's soroban-rosca). Gün differs in passkey sign-in with sponsored fees, organizer-chosen payout order and collateral, tiered collateral sized to what each member owes after their turn, and a phone-first bilingual UI for people who have never used crypto.
 
 ## License
 
