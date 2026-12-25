@@ -110,6 +110,8 @@ The same flow from the live site on 2026-12-25, with a real passkey wallet ([`CA
 | Passkey member pays round 1 (1 USDC, marked on time) | [`583c95dea216…`](https://stellar.expert/explorer/testnet/tx/583c95dea216cf32fbb97b96ead2bb5c8c43167da9238bb90d7d1d4dd10e49d2) |
 | Passkey member pays round 2, their own turn | [`3372cd8a1a95…`](https://stellar.expert/explorer/testnet/tx/3372cd8a1a9585e3a7970fcf1e1ad8939c54fd47cc7588a029fd8f19eabae8ba) |
 | Passkey member closes round 2 from the app; the 3 USDC pot arrives in their wallet | [`b7fc1848a111…`](https://stellar.expert/explorer/testnet/tx/b7fc1848a1119c6cbfd15953c304130dad65a519e07984d705ab1279e6d89d5e) |
+| Passkey member pays round 3 | [`59a2a1355549…`](https://stellar.expert/explorer/testnet/tx/59a2a1355549a073bd3a17ee7b619eaa3ebabaf375ca89f4d65f486240265e30) |
+| Passkey member closes round 3: 3 USDC pot to Mehmet, collateral refunded, circle completed and everyone even | [`0423a65bfd57…`](https://stellar.expert/explorer/testnet/tx/0423a65bfd57f102a5d3ae8e1ba8e3d5f9a8f0d42c92f910be0432cd9d336e03) |
 
 ## How to run
 
